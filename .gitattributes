@@ -1,0 +1,2 @@
+# PDFs são binários: o Git não deve converter finais de linha nem tentar mostrar diff deles.
+*.pdf binary

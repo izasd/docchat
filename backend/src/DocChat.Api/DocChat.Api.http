@@ -28,3 +28,32 @@ Content-Type: application/json
 ### Quem está logado
 GET {{api}}/api/auth/eu
 Authorization: Bearer {{login.response.body.$.token}}
+
+### Upload de um PDF (o contrato de exemplo dos testes)
+# @name upload
+POST {{api}}/api/documentos
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=limite
+
+--limite
+Content-Disposition: form-data; name="arquivo"; filename="contrato.pdf"
+Content-Type: application/pdf
+
+< ../../tests/DocChat.Tests/Pdf/Arquivos/contrato.pdf
+--limite--
+
+### Meus documentos
+GET {{api}}/api/documentos
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Detalhes do documento enviado
+GET {{api}}/api/documentos/{{upload.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Texto da página 2
+GET {{api}}/api/documentos/{{upload.response.body.$.id}}/paginas/2
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Apagar o documento
+DELETE {{api}}/api/documentos/{{upload.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}

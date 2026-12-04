@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- PDFs de exemplo usados nos testes, copiados para a pasta de saída. -->
+    <None Update="Pdf\Arquivos\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\DocChat.Core\DocChat.Core.csproj" />
     <ProjectReference Include="..\..\src\DocChat.Infra\DocChat.Infra.csproj" />
     <ProjectReference Include="..\..\src\DocChat.Api\DocChat.Api.csproj" />

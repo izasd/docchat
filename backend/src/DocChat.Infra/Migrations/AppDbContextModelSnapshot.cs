@@ -23,6 +23,59 @@ namespace DocChat.Infra.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DocChat.Infra.Dados.Document", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Erro")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("NomeArquivo")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TotalPaginas")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CriadoEm");
+
+                    b.ToTable("Documents");
+                });
+
+            modelBuilder.Entity("DocChat.Infra.Dados.DocumentPage", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("DocumentId", "Numero");
+
+                    b.ToTable("DocumentPages");
+                });
+
             modelBuilder.Entity("DocChat.Infra.Dados.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -52,6 +105,29 @@ namespace DocChat.Infra.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("DocChat.Infra.Dados.Document", b =>
+                {
+                    b.HasOne("DocChat.Infra.Dados.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DocChat.Infra.Dados.DocumentPage", b =>
+                {
+                    b.HasOne("DocChat.Infra.Dados.Document", null)
+                        .WithMany("Paginas")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DocChat.Infra.Dados.Document", b =>
+                {
+                    b.Navigation("Paginas");
                 });
 #pragma warning restore 612, 618
         }

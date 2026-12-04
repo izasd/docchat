@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DocChat.Api.Documentos;
 using DocChat.Api.Usuarios;
 using DocChat.Infra.Dados;
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +17,10 @@ builder.Services.AddProblemDetails();
 // (JSON malformado, corpo vazio), o que o UseExceptionHandler transformaria em 500.
 // Assim a resposta é 400 em qualquer ambiente, como já acontece em produção.
 builder.Services.Configure<RouteHandlerOptions>(opcoes => opcoes.ThrowOnBadRequest = false);
+
+// Enums saem como texto no JSON ("status": "pronto"), não como números.
+builder.Services.ConfigureHttpJsonOptions(opcoes =>
+    opcoes.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 // PostgreSQL com pgvector (ver Infra/Dados/ConfiguracaoDoBanco.cs).
 var connectionString = builder.Configuration.GetConnectionString("DocChat")
@@ -48,6 +55,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapAuthEndpoints();
+app.MapDocumentoEndpoints();
 
 // Responde 200 ("Healthy") ou 503 ("Unhealthy"), sem exigir login.
 app.MapHealthChecks("/api/saude");
