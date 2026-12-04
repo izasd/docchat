@@ -1,0 +1,32 @@
+# Banco de dados para desenvolver o DocChat.
+#
+#   docker compose up -d     # sobe o PostgreSQL com pgvector
+#   docker compose down      # para tudo (os dados ficam no volume)
+#   docker compose down -v   # para tudo e APAGA os dados
+name: docchat
+
+services:
+  db:
+    # PostgreSQL 18 com a extensão pgvector já instalada. A versão fica fixa para todo mundo
+    # (e o CI) rodar exatamente o mesmo banco.
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_DB: docchat
+      POSTGRES_USER: docchat
+      POSTGRES_PASSWORD: docchat # senha apenas para desenvolvimento local
+    ports:
+      # Porta 5435 no host: a 5432 é do PostgreSQL instalado na máquina, e a 5433 e a 5434
+      # são dos bancos do encurtador e do racha-conta.
+      - "5435:5432"
+    volumes:
+      # A partir do PostgreSQL 18 a imagem guarda os dados em /var/lib/postgresql/18/docker,
+      # por isso o volume é montado em /var/lib/postgresql (e não em .../data).
+      - postgres-dados:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docchat -d docchat"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-dados:

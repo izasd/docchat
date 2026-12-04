@@ -1,0 +1,30 @@
+@api = http://localhost:5265
+@email = ana@exemplo.com
+@senha = senha-de-teste-123
+
+### Saúde da API e do banco
+GET {{api}}/api/saude
+
+### Cadastro
+POST {{api}}/api/auth/registrar
+Content-Type: application/json
+
+{
+  "nome": "Ana Souza",
+  "email": "{{email}}",
+  "senha": "{{senha}}"
+}
+
+### Login (guarda o token para as próximas requisições)
+# @name login
+POST {{api}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "senha": "{{senha}}"
+}
+
+### Quem está logado
+GET {{api}}/api/auth/eu
+Authorization: Bearer {{login.response.body.$.token}}

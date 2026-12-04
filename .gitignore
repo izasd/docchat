@@ -1,0 +1,12 @@
+# O backend tem o próprio .gitignore (backend/.gitignore), e o frontend terá o dele.
+# Aqui ficam só os arquivos que podem aparecer na raiz do repositório.
+
+# Variáveis locais lidas pelo docker compose (chaves de API, JWT...)
+.env
+.env.*
+
+# Editores e sistema operacional
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
