@@ -23,7 +23,7 @@ public static class DocumentoEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         documentos.MapPost("/", Enviar)
-            .WithSummary("Recebe um PDF (campo \"arquivo\" de um formulário multipart) e extrai o texto de cada página")
+            .WithSummary("Recebe um PDF (campo \"arquivo\" de um formulário multipart) e o prepara para a busca")
             // O login vai no cabeçalho Authorization, não em cookie, então não há o que proteger
             // contra CSRF com token antiforgery.
             .DisableAntiforgery()
@@ -38,7 +38,7 @@ public static class DocumentoEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         documentos.MapDelete("/{id:guid}", Apagar)
-            .WithSummary("Apaga o documento e tudo o que foi extraído dele")
+            .WithSummary("Apaga o documento, as páginas e os trechos")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         documentos.MapGet("/{id:guid}/paginas/{pagina:int}", ObterPagina)
@@ -49,7 +49,8 @@ public static class DocumentoEndpoints
     }
 
     private static async Task<Results<Created<DocumentoResponse>, ValidationProblem, ProblemHttpResult>> Enviar(
-        IFormFile? arquivo, ClaimsPrincipal principal, AppDbContext db, TimeProvider relogio, CancellationToken ct)
+        IFormFile? arquivo, ClaimsPrincipal principal, AppDbContext db, ProcessadorDeDocumentos processador,
+        TimeProvider relogio, CancellationToken ct)
     {
         if (arquivo is null || arquivo.Length == 0)
         {
@@ -87,30 +88,12 @@ public static class DocumentoEndpoints
             CriadoEm = relogio.GetUtcNow().UtcDateTime,
         };
 
-        ExtrairTexto(documento, conteudo);
+        await processador.ProcessarAsync(documento, conteudo, ct);
 
         db.Documents.Add(documento);
         await db.SaveChangesAsync(ct);
 
         return TypedResults.Created($"/api/documentos/{documento.Id}", DocumentoResponse.De(documento));
-    }
-
-    /// <summary>Guarda o texto de cada página e define o status: Pronto, ou Erro se o PDF for só imagem.</summary>
-    private static void ExtrairTexto(Document documento, byte[] conteudo)
-    {
-        var paginas = LeitorDePdf.ExtrairTexto(conteudo);
-
-        if (RegrasDeDocumento.NenhumaPaginaComTexto(paginas))
-        {
-            documento.Status = StatusDocumento.Erro;
-            documento.Erro = RegrasDeDocumento.MensagemSemTexto;
-            return;
-        }
-
-        documento.Status = StatusDocumento.Pronto;
-        documento.Paginas = paginas
-            .Select((texto, indice) => new DocumentPage { Numero = indice + 1, Texto = texto })
-            .ToList();
     }
 
     private static async Task<Ok<List<DocumentoResponse>>> Listar(
@@ -144,7 +127,7 @@ public static class DocumentoEndpoints
     {
         var usuarioId = principal.ObterIdDoUsuario();
 
-        // As páginas vão junto, pela chave estrangeira com exclusão em cascata.
+        // Páginas e trechos vão junto, pelas chaves estrangeiras com exclusão em cascata.
         var apagados = await db.Documents
             .Where(d => d.Id == id && d.UserId == usuarioId)
             .ExecuteDeleteAsync(ct);

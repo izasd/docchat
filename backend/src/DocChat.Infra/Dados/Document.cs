@@ -21,4 +21,6 @@ public class Document
     public DateTime CriadoEm { get; set; }
 
     public List<DocumentPage> Paginas { get; set; } = [];
+
+    public List<Chunk> Trechos { get; set; } = [];
 }

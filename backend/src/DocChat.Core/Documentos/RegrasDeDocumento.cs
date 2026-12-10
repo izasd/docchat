@@ -18,6 +18,10 @@ public static class RegrasDeDocumento
         "Não encontramos texto neste PDF: ele parece ser escaneado (só imagens). " +
         "Envie uma versão com texto selecionável ou passe o arquivo por um programa de OCR antes.";
 
+    public const string MensagemFalhaNaIA =
+        "Não foi possível preparar este documento para a busca agora: o serviço de IA está fora do ar " +
+        "ou a cota gratuita do dia acabou. Tente enviar o arquivo de novo mais tarde.";
+
     /// <summary>
     /// Confere a assinatura do PDF ("%PDF-") no conteúdo, em vez de confiar na extensão ou no
     /// tipo informado pelo navegador. A especificação aceita lixo antes dela, até o byte 1024.

@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentPage> DocumentPages => Set<DocumentPage>();
+    public DbSet<Chunk> Chunks => Set<Chunk>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,6 +50,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             pagina.HasOne<Document>()
                 .WithMany(d => d.Paginas)
                 .HasForeignKey(p => p.DocumentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Chunk>(trecho =>
+        {
+            trecho.HasKey(t => new { t.DocumentId, t.Ordem });
+
+            trecho.Property(t => t.Embedding).HasColumnType($"vector({Chunk.DimensoesDoEmbedding})");
+
+            // Índice HNSW: acha os vetores mais próximos sem comparar a pergunta com todos os trechos.
+            // vector_cosine_ops porque a busca ordena pela distância de cosseno (operador <=>).
+            trecho.HasIndex(t => t.Embedding)
+                .HasMethod("hnsw")
+                .HasOperators("vector_cosine_ops");
+
+            // Apagar um documento apaga os trechos dele.
+            trecho.HasOne(t => t.Documento)
+                .WithMany(d => d.Trechos)
+                .HasForeignKey(t => t.DocumentId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

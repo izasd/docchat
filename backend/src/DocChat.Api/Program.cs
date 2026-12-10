@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DocChat.Api.Busca;
 using DocChat.Api.Documentos;
+using DocChat.Api.IA;
 using DocChat.Api.Usuarios;
 using DocChat.Infra.Dados;
 using Microsoft.AspNetCore.Identity;
@@ -34,6 +36,9 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddAutenticacaoJwt(builder.Configuration);
 
+// Embeddings e busca por similaridade (configuração na seção "IA").
+builder.Services.AddIA(builder.Configuration);
+
 // Verificação de saúde: a API está de pé e consegue falar com o banco.
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
@@ -47,6 +52,7 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapBuscaDeTeste();
 }
 
 app.UseHttpsRedirection();

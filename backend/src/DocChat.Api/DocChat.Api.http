@@ -54,6 +54,14 @@ Authorization: Bearer {{login.response.body.$.token}}
 GET {{api}}/api/documentos/{{upload.response.body.$.id}}/paginas/2
 Authorization: Bearer {{login.response.body.$.token}}
 
+### Busca por significado nos meus documentos (só em desenvolvimento)
+GET {{api}}/api/dev/busca?pergunta=Como faço para cancelar o contrato?
+Authorization: Bearer {{login.response.body.$.token}}
+
+### A mesma busca, só no documento enviado
+GET {{api}}/api/dev/busca?pergunta=Quanto custa a multa por atraso?&documento={{upload.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### Apagar o documento
 DELETE {{api}}/api/documentos/{{upload.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}

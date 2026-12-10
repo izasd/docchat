@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 
 #nullable disable
 
@@ -17,11 +18,40 @@ namespace DocChat.Infra.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("DocChat.Infra.Dados.Chunk", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Vector>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("vector(1024)");
+
+                    b.Property<int>("Pagina")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DocumentId", "Ordem");
+
+                    b.HasIndex("Embedding");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_cosine_ops" });
+
+                    b.ToTable("Chunks");
+                });
 
             modelBuilder.Entity("DocChat.Infra.Dados.Document", b =>
                 {
@@ -107,6 +137,17 @@ namespace DocChat.Infra.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("DocChat.Infra.Dados.Chunk", b =>
+                {
+                    b.HasOne("DocChat.Infra.Dados.Document", "Documento")
+                        .WithMany("Trechos")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Documento");
+                });
+
             modelBuilder.Entity("DocChat.Infra.Dados.Document", b =>
                 {
                     b.HasOne("DocChat.Infra.Dados.User", null)
@@ -128,6 +169,8 @@ namespace DocChat.Infra.Migrations
             modelBuilder.Entity("DocChat.Infra.Dados.Document", b =>
                 {
                     b.Navigation("Paginas");
+
+                    b.Navigation("Trechos");
                 });
 #pragma warning restore 612, 618
         }

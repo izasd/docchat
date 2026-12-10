@@ -5,6 +5,7 @@
     <Project Path="src/DocChat.Infra/DocChat.Infra.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/DocChat.IntegrationTests/DocChat.IntegrationTests.csproj" />
     <Project Path="tests/DocChat.Tests/DocChat.Tests.csproj" />
   </Folder>
 </Solution>
