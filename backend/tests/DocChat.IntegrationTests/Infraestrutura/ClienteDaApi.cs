@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -5,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DocChat.Api.Documentos;
 using DocChat.Api.Usuarios;
+using DocChat.Core.Documentos;
 using DocChat.Tests.Pdf;
 using Microsoft.AspNetCore.Http;
 
@@ -17,6 +19,9 @@ public record Pessoa(HttpClient Cliente, Guid Id, string Email);
 internal static class ClienteDaApi
 {
     public const string Senha = "senha-dos-testes-123";
+
+    /// <summary>Bem acima do que o processamento leva nos testes (milissegundos).</summary>
+    private static readonly TimeSpan LimiteDeEspera = TimeSpan.FromSeconds(30);
 
     /// <summary>As mesmas opções da API: nomes em camelCase e enums como texto.</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -43,11 +48,51 @@ internal static class ClienteDaApi
     public static Task<HttpResponseMessage> EnviarPdfAsync(this Pessoa pessoa, string nomeArquivo, params string[] paginas) =>
         pessoa.EnviarArquivoAsync(nomeArquivo, PdfDeTeste.Criar(paginas));
 
+    /// <summary>Envia o PDF e espera o processamento em segundo plano terminar com sucesso.</summary>
     public static async Task<DocumentoResponse> EnviarPdfProntoAsync(this Pessoa pessoa, string nomeArquivo, params string[] paginas)
     {
-        var documento = await LerAsync<DocumentoResponse>(await pessoa.EnviarPdfAsync(nomeArquivo, paginas), HttpStatusCode.Created);
-        Assert.Equal(Core.Documentos.StatusDocumento.Pronto, documento.Status);
+        var documento = await pessoa.EnviarPdfEEsperarAsync(nomeArquivo, paginas);
+
+        if (documento.Status != StatusDocumento.Pronto)
+        {
+            Assert.Fail($"O documento terminou em {documento.Status}: {documento.Erro}");
+        }
+
         return documento;
+    }
+
+    /// <summary>Envia o PDF e espera o processamento em segundo plano terminar, com sucesso ou erro.</summary>
+    public static async Task<DocumentoResponse> EnviarPdfEEsperarAsync(this Pessoa pessoa, string nomeArquivo, params string[] paginas)
+    {
+        var enviado = await LerAsync<DocumentoResponse>(await pessoa.EnviarPdfAsync(nomeArquivo, paginas), HttpStatusCode.Accepted);
+        return await pessoa.EsperarProcessamentoAsync(enviado.Id);
+    }
+
+    public static Task<DocumentoResponse> EsperarProcessamentoAsync(this Pessoa pessoa, Guid documentoId) =>
+        pessoa.EsperarStatusAsync(documentoId, StatusDocumento.Pronto, StatusDocumento.Erro);
+
+    /// <summary>Consulta o documento, como faria a tela, até ele chegar a um dos status esperados.</summary>
+    public static async Task<DocumentoResponse> EsperarStatusAsync(this Pessoa pessoa, Guid documentoId, params StatusDocumento[] esperados)
+    {
+        var tempo = Stopwatch.StartNew();
+
+        while (true)
+        {
+            var documento = await LerAsync<DocumentoResponse>(
+                await pessoa.Cliente.GetAsync($"/api/documentos/{documentoId}"), HttpStatusCode.OK);
+
+            if (esperados.Contains(documento.Status))
+            {
+                return documento;
+            }
+
+            if (tempo.Elapsed > LimiteDeEspera)
+            {
+                Assert.Fail($"O documento continua em {documento.Status} depois de {LimiteDeEspera.TotalSeconds} segundos.");
+            }
+
+            await Task.Delay(25);
+        }
     }
 
     public static Task<HttpResponseMessage> EnviarArquivoAsync(this Pessoa pessoa, string nomeArquivo, byte[] conteudo)

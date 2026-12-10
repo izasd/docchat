@@ -39,6 +39,9 @@ builder.Services.AddAutenticacaoJwt(builder.Configuration);
 // Embeddings e busca por similaridade (configuração na seção "IA").
 builder.Services.AddIA(builder.Configuration);
 
+// Texto, trechos e embeddings dos PDFs enviados, preparados em segundo plano.
+builder.Services.AddProcessamentoDeDocumentos();
+
 // Verificação de saúde: a API está de pé e consegue falar com o banco.
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 

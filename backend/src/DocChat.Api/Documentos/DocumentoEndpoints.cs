@@ -23,7 +23,7 @@ public static class DocumentoEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         documentos.MapPost("/", Enviar)
-            .WithSummary("Recebe um PDF (campo \"arquivo\" de um formulário multipart) e o prepara para a busca")
+            .WithSummary("Recebe um PDF (campo \"arquivo\" de um formulário multipart) e o coloca na fila para ser preparado para a busca")
             // O login vai no cabeçalho Authorization, não em cookie, então não há o que proteger
             // contra CSRF com token antiforgery.
             .DisableAntiforgery()
@@ -48,8 +48,8 @@ public static class DocumentoEndpoints
         return app;
     }
 
-    private static async Task<Results<Created<DocumentoResponse>, ValidationProblem, ProblemHttpResult>> Enviar(
-        IFormFile? arquivo, ClaimsPrincipal principal, AppDbContext db, ProcessadorDeDocumentos processador,
+    private static async Task<Results<Accepted<DocumentoResponse>, ValidationProblem, ProblemHttpResult>> Enviar(
+        IFormFile? arquivo, ClaimsPrincipal principal, AppDbContext db, FilaDeDocumentos fila,
         TimeProvider relogio, CancellationToken ct)
     {
         if (arquivo is null || arquivo.Length == 0)
@@ -85,15 +85,19 @@ public static class DocumentoEndpoints
             UserId = principal.ObterIdDoUsuario(),
             NomeArquivo = RegrasDeDocumento.NormalizarNomeArquivo(arquivo.FileName),
             TotalPaginas = totalPaginas,
+            Status = StatusDocumento.Pendente,
             CriadoEm = relogio.GetUtcNow().UtcDateTime,
+            Arquivo = new DocumentFile { Conteudo = conteudo },
         };
-
-        await processador.ProcessarAsync(documento, conteudo, ct);
 
         db.Documents.Add(documento);
         await db.SaveChangesAsync(ct);
 
-        return TypedResults.Created($"/api/documentos/{documento.Id}", DocumentoResponse.De(documento));
+        // Texto, trechos e embeddings ficam para o processamento em segundo plano. Quem enviou
+        // acompanha pelo status do documento (Location aponta para ele).
+        fila.Enfileirar(documento.Id);
+
+        return TypedResults.Accepted($"/api/documentos/{documento.Id}", DocumentoResponse.De(documento));
     }
 
     private static async Task<Ok<List<DocumentoResponse>>> Listar(
@@ -127,7 +131,9 @@ public static class DocumentoEndpoints
     {
         var usuarioId = principal.ObterIdDoUsuario();
 
-        // Páginas e trechos vão junto, pelas chaves estrangeiras com exclusão em cascata.
+        // Páginas, trechos e o PDF (se ainda estiver na fila) vão junto, pelas chaves estrangeiras
+        // com exclusão em cascata. Se o documento estiver sendo processado, o processamento descarta
+        // o resultado ao terminar.
         var apagados = await db.Documents
             .Where(d => d.Id == id && d.UserId == usuarioId)
             .ExecuteDeleteAsync(ct);

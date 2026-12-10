@@ -30,6 +30,7 @@ GET {{api}}/api/auth/eu
 Authorization: Bearer {{login.response.body.$.token}}
 
 ### Upload de um PDF (o contrato de exemplo dos testes)
+# Responde 202 na hora, com status "pendente"; o processamento segue em segundo plano.
 # @name upload
 POST {{api}}/api/documentos
 Authorization: Bearer {{login.response.body.$.token}}
@@ -46,7 +47,7 @@ Content-Type: application/pdf
 GET {{api}}/api/documentos
 Authorization: Bearer {{login.response.body.$.token}}
 
-### Detalhes do documento enviado
+### Detalhes do documento enviado (repita até o status ficar "pronto" ou "erro")
 GET {{api}}/api/documentos/{{upload.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
 

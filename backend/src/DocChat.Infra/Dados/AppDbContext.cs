@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Document> Documents => Set<Document>();
+    public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
     public DbSet<DocumentPage> DocumentPages => Set<DocumentPage>();
     public DbSet<Chunk> Chunks => Set<Chunk>();
 
@@ -39,6 +40,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             documento.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DocumentFile>(arquivo =>
+        {
+            arquivo.HasKey(a => a.DocumentId);
+
+            // Apagar um documento apaga o PDF dele, se ainda não tiver sido processado.
+            arquivo.HasOne<Document>()
+                .WithOne(d => d.Arquivo)
+                .HasForeignKey<DocumentFile>(a => a.DocumentId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

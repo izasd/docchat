@@ -22,6 +22,9 @@ public static class RegrasDeDocumento
         "Não foi possível preparar este documento para a busca agora: o serviço de IA está fora do ar " +
         "ou a cota gratuita do dia acabou. Tente enviar o arquivo de novo mais tarde.";
 
+    public const string MensagemFalhaInesperada =
+        "Não foi possível processar este documento por um erro inesperado. Tente enviar o arquivo de novo.";
+
     /// <summary>
     /// Confere a assinatura do PDF ("%PDF-") no conteúdo, em vez de confiar na extensão ou no
     /// tipo informado pelo navegador. A especificação aceita lixo antes dela, até o byte 1024.

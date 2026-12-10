@@ -20,6 +20,9 @@ public class Document
 
     public DateTime CriadoEm { get; set; }
 
+    /// <summary>O PDF enviado, que só existe até o processamento terminar.</summary>
+    public DocumentFile? Arquivo { get; set; }
+
     public List<DocumentPage> Paginas { get; set; } = [];
 
     public List<Chunk> Trechos { get; set; } = [];

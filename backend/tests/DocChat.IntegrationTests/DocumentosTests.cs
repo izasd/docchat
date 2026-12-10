@@ -16,8 +16,9 @@ public class DocumentosTests(ApiFactory api)
         var pessoa = await api.CriarPessoaAsync();
         var pdf = await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Arquivos", "contrato.pdf"));
 
-        var documento = await ClienteDaApi.LerAsync<DocumentoResponse>(
-            await pessoa.EnviarArquivoAsync("contrato.pdf", pdf), HttpStatusCode.Created);
+        var enviado = await ClienteDaApi.LerAsync<DocumentoResponse>(
+            await pessoa.EnviarArquivoAsync("contrato.pdf", pdf), HttpStatusCode.Accepted);
+        var documento = await pessoa.EsperarProcessamentoAsync(enviado.Id);
 
         Assert.Equal(StatusDocumento.Pronto, documento.Status);
 
@@ -26,6 +27,24 @@ public class DocumentosTests(ApiFactory api)
         Assert.Equal([1, 2, 3], trechos.Select(t => t.Pagina));
         Assert.StartsWith("Pagamento e multas", trechos[1].Conteudo);
         Assert.All(trechos, t => Assert.Equal(Chunk.DimensoesDoEmbedding, t.Embedding.ToArray().Length));
+
+        // O PDF só fica guardado até o processamento terminar.
+        Assert.False(await db.DocumentFiles.AnyAsync(a => a.DocumentId == documento.Id));
+    }
+
+    [Fact]
+    public async Task Upload_PdfSemTexto_DocumentoFicaComErro()
+    {
+        var pessoa = await api.CriarPessoaAsync();
+
+        // Páginas em branco: o mesmo que sobra de um PDF escaneado, que só tem imagens.
+        var documento = await pessoa.EnviarPdfEEsperarAsync("escaneado.pdf", "", "");
+
+        Assert.Equal(StatusDocumento.Erro, documento.Status);
+        Assert.Equal(RegrasDeDocumento.MensagemSemTexto, documento.Erro);
+
+        await using var db = api.CriarDbContext();
+        Assert.False(await db.DocumentFiles.AnyAsync(a => a.DocumentId == documento.Id));
     }
 
     [Fact]
@@ -47,8 +66,7 @@ public class DocumentosTests(ApiFactory api)
         var pessoa = await api.CriarPessoaAsync();
         api.Embeddings.FalharNasProximasChamadas();
 
-        var documento = await ClienteDaApi.LerAsync<DocumentoResponse>(
-            await pessoa.EnviarPdfAsync("edital.pdf", "Edital de abertura do concurso publico"), HttpStatusCode.Created);
+        var documento = await pessoa.EnviarPdfEEsperarAsync("edital.pdf", "Edital de abertura do concurso publico");
 
         Assert.Equal(StatusDocumento.Erro, documento.Status);
         Assert.Equal(RegrasDeDocumento.MensagemFalhaNaIA, documento.Erro);

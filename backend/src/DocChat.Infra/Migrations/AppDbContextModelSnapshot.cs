@@ -89,6 +89,20 @@ namespace DocChat.Infra.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("DocChat.Infra.Dados.DocumentFile", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("DocumentId");
+
+                    b.ToTable("DocumentFiles");
+                });
+
             modelBuilder.Entity("DocChat.Infra.Dados.DocumentPage", b =>
                 {
                     b.Property<Guid>("DocumentId")
@@ -157,6 +171,15 @@ namespace DocChat.Infra.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DocChat.Infra.Dados.DocumentFile", b =>
+                {
+                    b.HasOne("DocChat.Infra.Dados.Document", null)
+                        .WithOne("Arquivo")
+                        .HasForeignKey("DocChat.Infra.Dados.DocumentFile", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DocChat.Infra.Dados.DocumentPage", b =>
                 {
                     b.HasOne("DocChat.Infra.Dados.Document", null)
@@ -168,6 +191,8 @@ namespace DocChat.Infra.Migrations
 
             modelBuilder.Entity("DocChat.Infra.Dados.Document", b =>
                 {
+                    b.Navigation("Arquivo");
+
                     b.Navigation("Paginas");
 
                     b.Navigation("Trechos");

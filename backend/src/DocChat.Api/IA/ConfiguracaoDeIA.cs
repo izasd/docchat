@@ -1,5 +1,4 @@
 using System.ClientModel;
-using DocChat.Api.Documentos;
 using DocChat.Infra.Busca;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
@@ -28,7 +27,6 @@ public static class ConfiguracaoDeIA
         });
 
         services.AddScoped<BuscaDeTrechos>();
-        services.AddScoped<ProcessadorDeDocumentos>();
 
         return services;
     }

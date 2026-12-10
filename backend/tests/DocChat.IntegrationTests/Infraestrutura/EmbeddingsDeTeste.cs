@@ -18,6 +18,7 @@ namespace DocChat.IntegrationTests.Infraestrutura;
 public sealed partial class EmbeddingsDeTeste : IEmbeddingGenerator<string, Embedding<float>>
 {
     private int _falhasPendentes;
+    private TaskCompletionSource? _espera;
 
     /// <summary>Quantos textos chegaram em cada chamada, na ordem.</summary>
     public ConcurrentQueue<int> Lotes { get; } = new();
@@ -25,9 +26,25 @@ public sealed partial class EmbeddingsDeTeste : IEmbeddingGenerator<string, Embe
     /// <summary>Faz as próximas <paramref name="vezes"/> chamadas falharem, como a API fora do ar.</summary>
     public void FalharNasProximasChamadas(int vezes = 1) => Volatile.Write(ref _falhasPendentes, vezes);
 
-    public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+    /// <summary>
+    /// Faz as chamadas esperarem até o retorno ser descartado, como uma API de IA lenta: o documento
+    /// fica parado em Processando. Use com <c>using</c>, para liberar mesmo se o teste falhar.
+    /// </summary>
+    public IDisposable Segurar()
+    {
+        var espera = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Volatile.Write(ref _espera, espera);
+        return new Liberacao(this, espera);
+    }
+
+    public async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
         IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
     {
+        if (Volatile.Read(ref _espera) is { } espera)
+        {
+            await espera.Task.WaitAsync(cancellationToken);
+        }
+
         if (Volatile.Read(ref _falhasPendentes) > 0 && Interlocked.Decrement(ref _falhasPendentes) >= 0)
         {
             throw new HttpRequestException("API de IA fora do ar (simulado no teste).");
@@ -36,7 +53,16 @@ public sealed partial class EmbeddingsDeTeste : IEmbeddingGenerator<string, Embe
         var textos = values.ToList();
         Lotes.Enqueue(textos.Count);
 
-        return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(textos.Select(t => new Embedding<float>(Vetor(t)))));
+        return new GeneratedEmbeddings<Embedding<float>>(textos.Select(t => new Embedding<float>(Vetor(t))));
+    }
+
+    private sealed class Liberacao(EmbeddingsDeTeste gerador, TaskCompletionSource espera) : IDisposable
+    {
+        public void Dispose()
+        {
+            Interlocked.CompareExchange(ref gerador._espera, null, espera);
+            espera.TrySetResult();
+        }
     }
 
     public static float[] Vetor(string texto)
