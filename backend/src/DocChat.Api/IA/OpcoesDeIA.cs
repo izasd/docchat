@@ -30,4 +30,20 @@ public class OpcoesDeIA
     /// <summary>Quantos trechos a busca devolve para cada pergunta.</summary>
     [Range(1, 20)]
     public int TrechosPorBusca { get; set; } = 6;
+
+    /// <summary>
+    /// O modelo que escreve as respostas. Os modelos Llama do Workers AI não servem: no streaming
+    /// eles mandam os números como número em JSON ("content": 2) em vez de texto, e o SDK da OpenAI
+    /// descarta esses pedaços ("multa de 2%" chega como "multa de %"). Testado em dezembro de 2026.
+    /// </summary>
+    [Required]
+    public string ModeloDeChat { get; set; } = string.Empty;
+
+    /// <summary>Limite de tamanho da resposta, que também limita o gasto da cota por pergunta.</summary>
+    [Range(100, 4096)]
+    public int MaximoDeTokensNaResposta { get; set; } = 1024;
+
+    /// <summary>Quantas mensagens anteriores da conversa vão no prompt, para perguntas de continuação.</summary>
+    [Range(0, 20)]
+    public int MensagensDeHistorico { get; set; } = 6;
 }

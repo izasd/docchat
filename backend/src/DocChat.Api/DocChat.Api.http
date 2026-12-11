@@ -63,6 +63,42 @@ Authorization: Bearer {{login.response.body.$.token}}
 GET {{api}}/api/dev/busca?pergunta=Quanto custa a multa por atraso?&documento={{upload.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}
 
+### Nova conversa (sem "documentos", procura em todos os documentos prontos)
+# @name conversa
+POST {{api}}/api/conversas
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "documentos": ["{{upload.response.body.$.id}}"]
+}
+
+### Pergunta: a resposta chega aos poucos (eventos "texto"), e o evento "fim" traz as fontes
+POST {{api}}/api/conversas/{{conversa.response.body.$.id}}/mensagens
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "pergunta": "Quanto é a multa se eu atrasar o pagamento?"
+}
+
+### Pergunta de continuação, que depende da anterior
+POST {{api}}/api/conversas/{{conversa.response.body.$.id}}/mensagens
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "pergunta": "E até quando eu tenho que pagar?"
+}
+
+### A conversa com o histórico
+GET {{api}}/api/conversas/{{conversa.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Minhas conversas
+GET {{api}}/api/conversas
+Authorization: Bearer {{login.response.body.$.token}}
+
 ### Apagar o documento
 DELETE {{api}}/api/documentos/{{upload.response.body.$.id}}
 Authorization: Bearer {{login.response.body.$.token}}

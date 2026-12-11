@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DocChat.Api.IA;
 using DocChat.Api.Usuarios;
+using DocChat.Core.Conversas;
 using DocChat.Infra.Busca;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
@@ -16,8 +17,6 @@ public record TrechoEncontradoResponse(
 /// </summary>
 public static class BuscaDeTesteEndpoints
 {
-    public const int TamanhoMaximoPergunta = 1000;
-
     public static IEndpointRouteBuilder MapBuscaDeTeste(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/dev/busca", Buscar)
@@ -35,11 +34,11 @@ public static class BuscaDeTesteEndpoints
         IOptions<OpcoesDeIA> opcoes, CancellationToken ct)
     {
         pergunta = pergunta?.Trim();
-        if (string.IsNullOrEmpty(pergunta) || pergunta.Length > TamanhoMaximoPergunta)
+        if (string.IsNullOrEmpty(pergunta) || pergunta.Length > RegrasDeConversa.TamanhoMaximoDaPergunta)
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
-                ["pergunta"] = [$"Informe uma pergunta com até {TamanhoMaximoPergunta} caracteres."],
+                ["pergunta"] = [$"Informe uma pergunta com até {RegrasDeConversa.TamanhoMaximoDaPergunta} caracteres."],
             });
         }
 

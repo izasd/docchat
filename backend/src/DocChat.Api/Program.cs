@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DocChat.Api.Busca;
+using DocChat.Api.Conversas;
 using DocChat.Api.Documentos;
 using DocChat.Api.IA;
 using DocChat.Api.Usuarios;
@@ -36,7 +37,7 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddAutenticacaoJwt(builder.Configuration);
 
-// Embeddings e busca por similaridade (configuração na seção "IA").
+// Embeddings, busca por similaridade e respostas do modelo de chat (configuração na seção "IA").
 builder.Services.AddIA(builder.Configuration);
 
 // Texto, trechos e embeddings dos PDFs enviados, preparados em segundo plano.
@@ -65,6 +66,7 @@ app.UseAuthorization();
 
 app.MapAuthEndpoints();
 app.MapDocumentoEndpoints();
+app.MapConversaEndpoints();
 
 // Responde 200 ("Healthy") ou 503 ("Unhealthy"), sem exigir login.
 app.MapHealthChecks("/api/saude");

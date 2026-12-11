@@ -1,3 +1,4 @@
+using DocChat.Core.Conversas;
 using DocChat.Core.Documentos;
 using DocChat.Core.Usuarios;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DocumentFile> DocumentFiles => Set<DocumentFile>();
     public DbSet<DocumentPage> DocumentPages => Set<DocumentPage>();
     public DbSet<Chunk> Chunks => Set<Chunk>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<Message> Messages => Set<Message>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,6 +84,37 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             trecho.HasOne(t => t.Documento)
                 .WithMany(d => d.Trechos)
                 .HasForeignKey(t => t.DocumentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Conversation>(conversa =>
+        {
+            conversa.Property(c => c.Titulo).HasMaxLength(RegrasDeConversa.TamanhoMaximoDoTitulo);
+
+            // As conversas são sempre lidas por usuário, da mais recente para a mais antiga.
+            conversa.HasIndex(c => new { c.UserId, c.CriadoEm });
+
+            // Apagar uma conta apaga as conversas dela.
+            conversa.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Message>(mensagem =>
+        {
+            mensagem.Property(m => m.Papel).HasConversion<string>().HasMaxLength(20);
+
+            // As fontes só são lidas junto com a mensagem, então ficam numa coluna jsonb dela.
+            mensagem.OwnsMany(m => m.Fontes, fonte => fonte.ToJson());
+
+            // O histórico é lido em ordem, por conversa.
+            mensagem.HasIndex(m => new { m.ConversationId, m.CriadoEm });
+
+            // Apagar uma conversa apaga as mensagens dela.
+            mensagem.HasOne<Conversation>()
+                .WithMany(c => c.Mensagens)
+                .HasForeignKey(m => m.ConversationId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

@@ -23,6 +23,9 @@ public sealed partial class EmbeddingsDeTeste : IEmbeddingGenerator<string, Embe
     /// <summary>Quantos textos chegaram em cada chamada, na ordem.</summary>
     public ConcurrentQueue<int> Lotes { get; } = new();
 
+    /// <summary>Todos os textos recebidos, na ordem (trechos dos uploads e textos das buscas).</summary>
+    public ConcurrentQueue<string> Textos { get; } = new();
+
     /// <summary>Faz as próximas <paramref name="vezes"/> chamadas falharem, como a API fora do ar.</summary>
     public void FalharNasProximasChamadas(int vezes = 1) => Volatile.Write(ref _falhasPendentes, vezes);
 
@@ -52,6 +55,10 @@ public sealed partial class EmbeddingsDeTeste : IEmbeddingGenerator<string, Embe
 
         var textos = values.ToList();
         Lotes.Enqueue(textos.Count);
+        foreach (var texto in textos)
+        {
+            Textos.Enqueue(texto);
+        }
 
         return new GeneratedEmbeddings<Embedding<float>>(textos.Select(t => new Embedding<float>(Vetor(t))));
     }
@@ -74,7 +81,7 @@ public sealed partial class EmbeddingsDeTeste : IEmbeddingGenerator<string, Embe
             vetor[Hash(palavra) % Chunk.DimensoesDoEmbedding] += 1;
         }
 
-        // Um vetor todo zerado não tem direção, e a distância de cosseno com ele não existe.
+        // Um vetor só de zeros não tem direção, e a distância de cosseno com ele não existe.
         if (vetor.All(v => v == 0))
         {
             vetor[0] = 1;

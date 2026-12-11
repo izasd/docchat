@@ -14,7 +14,7 @@ namespace DocChat.IntegrationTests.Infraestrutura;
 /// <summary>
 /// Sobe a API inteira em memória (TestServer) ligada a um PostgreSQL com pgvector de verdade, num
 /// contêiner Docker criado pelo Testcontainers no início dos testes e descartado no fim. Só a API
-/// de IA é trocada, pelo <see cref="EmbeddingsDeTeste"/>.
+/// de IA é trocada, pelo <see cref="EmbeddingsDeTeste"/> e pelo <see cref="ChatDeTeste"/>.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -24,6 +24,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly PostgreSqlContainer _banco = new PostgreSqlBuilder(ImagemDoBanco).Build();
 
     public EmbeddingsDeTeste Embeddings { get; } = new();
+
+    public ChatDeTeste Chat { get; } = new();
 
     public string ConnectionString => _banco.GetConnectionString();
 
@@ -53,7 +55,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("IA:ChaveDeApi", "chave-dos-testes");
 
         builder.ConfigureTestServices(services =>
-            services.Replace(ServiceDescriptor.Singleton<IEmbeddingGenerator<string, Embedding<float>>>(Embeddings)));
+        {
+            services.Replace(ServiceDescriptor.Singleton<IEmbeddingGenerator<string, Embedding<float>>>(Embeddings));
+            services.Replace(ServiceDescriptor.Singleton<IChatClient>(Chat));
+        });
     }
 
     /// <summary>Acesso direto ao banco, para preparar cenários e conferir o que a API gravou.</summary>
